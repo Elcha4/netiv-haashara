@@ -74,7 +74,7 @@
   const EMPTY = { type: 'FeatureCollection', features: [] };
   let mapMode = document.body.classList.contains('day') ? 'day' : 'night';
   // right-to-left shaping for Hebrew street names (otherwise שילה shows as הליש)
-  try { maplibregl.setRTLTextPlugin(new URL('vendor/maplibre/mapbox-gl-rtl-text.js', location.href).href, false).catch(() => {}); } catch (e) { /* already set */ }
+  try { maplibregl.setRTLTextPlugin(new URL('vendor/maplibre/mapbox-gl-rtl-text.js?v=9', location.href).href, false).catch(() => {}); } catch (e) { /* already set */ }
   const map = new maplibregl.Map({
     container: 'map', style: STYLES[mapMode], center: [34.78, 32.08], zoom: 16.6, pitch: 55, bearing: 0,
     interactive: false, attributionControl: false, // map credits are on the start screen
