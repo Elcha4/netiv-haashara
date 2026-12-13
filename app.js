@@ -67,55 +67,57 @@
     const c = $('clock'); c.textContent = text; c.dataset.hold = Date.now() + 1500;
   }
 
-  // ----- map
-  // Heading-up map: the map element is a square as big as the box's diagonal, centred on the
-  // driver and rotated by -heading with CSS, so the driving direction always points up.
-  const map = L.map('map', { zoomControl: false, attributionControl: false, dragging: false, touchZoom: 'center', scrollWheelZoom: 'center', doubleClickZoom: 'center', keyboard: false }).setView([32.08, 34.78], 17);
-  function sizeMap() {
-    const box = $('mapbox'), d = Math.ceil(Math.hypot(box.clientWidth, box.clientHeight));
-    const el = $('map'); el.style.width = el.style.height = `${d}px`;
-    map.invalidateSize({ pan: false });
-  }
-  window.addEventListener('resize', sizeMap);
-  sizeMap();
-  let shownRot = 0; // accumulated, so 359 -> 1 turns 2 degrees, not 358
-  function rotateTo(bearing) {
-    if (bearing == null) return;
-    shownRot += L_.angDiff(-bearing, shownRot);
-    $('map').style.transform = `translate(-50%, -50%) rotate(${shownRot}deg)`;
-  }
-  let tiles = null;
-  function setTiles(mode) {
-    if (tiles) map.removeLayer(tiles);
-    // Esri gray canvas: plain roads, no shops or labels. Light by day, dark by night.
-    const style = mode === 'day' ? 'World_Light_Gray_Base' : 'World_Dark_Gray_Base';
-    tiles = L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${style}/MapServer/tile/{z}/{y}/{x}`, {
-      maxZoom: 19, maxNativeZoom: 16,
-      attribution: 'Esri, HERE, OpenStreetMap · נתונים: עיריית ת״א-יפו',
-    }).addTo(map);
-    redrawLanes();
-  }
+  // ----- map (MapLibre vector map, tilted navigation view, heading up)
+  // Day: OpenFreeMap Positron. Night: OpenFreeMap Dark. Both free, no key.
+  const STYLES = { day: 'https://tiles.openfreemap.org/styles/positron', night: 'https://tiles.openfreemap.org/styles/dark' };
   const cssVar = (n) => getComputedStyle(document.body).getPropertyValue(n).trim();
-  const ll = (c) => [c[1], c[0]];
-  let baseLayer = null, curLayer = null, arrowLayer = L.layerGroup().addTo(map), meMarker = null;
-  function redrawLanes() {
-    if (baseLayer) map.removeLayer(baseLayer);
-    // only the current lane and the next-junction arrows are drawn: nothing else
-    render();
+  const EMPTY = { type: 'FeatureCollection', features: [] };
+  let mapMode = document.body.classList.contains('day') ? 'day' : 'night';
+  const map = new maplibregl.Map({
+    container: 'map', style: STYLES[mapMode], center: [34.78, 32.08], zoom: 16.6, pitch: 55, bearing: 0,
+    interactive: false, attributionControl: { compact: true, customAttribution: 'נתונים: עיריית ת״א-יפו' },
+  });
+  map.on('load', () => map.resize());
+  window.addEventListener('resize', () => map.resize());
+  let layerData = { lane: EMPTY, arrows: EMPTY, heads: EMPTY, laneColour: '#6B7280' };
+  function addOverlays() {
+    if (map.getSource('lane')) return;
+    map.addSource('lane', { type: 'geojson', data: layerData.lane });
+    map.addSource('arrows', { type: 'geojson', data: layerData.arrows });
+    map.addSource('heads', { type: 'geojson', data: layerData.heads });
+    map.addLayer({ id: 'lane', type: 'line', source: 'lane', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': layerData.laneColour, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 4, 18, 14] } });
+    map.addLayer({ id: 'arrows', type: 'line', source: 'arrows', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 11] } });
+    map.addLayer({ id: 'heads', type: 'fill', source: 'heads', paint: { 'fill-color': ['get', 'c'] } });
+  }
+  map.on('style.load', addOverlays);
+  function setTiles(mode) {
+    if (mode === mapMode) return;
+    mapMode = mode;
+    map.setStyle(STYLES[mode]); // overlays are re-added on style.load
+  }
+  function setOverlay(name, data) {
+    layerData[name] = data;
+    const src = map.getSource(name);
+    if (src) src.setData(data);
+  }
+  function setLaneColour(c) {
+    layerData.laneColour = c;
+    if (map.getLayer('lane')) map.setPaintProperty('lane', 'line-color', c);
   }
   function arrowHead(at, tip, colour) {
     // small triangle at the tip, pointing away from the junction
     const a = L_.toXY(at), b = L_.toXY(tip);
     const vx = b[0] - a[0], vy = b[1] - a[1], len = Math.hypot(vx, vy) || 1;
-    const ux = vx / len, uy = vy / len, s = 9;
-    const p1 = [b[0] + ux * s, b[1] + uy * s], p2 = [b[0] - uy * s * 0.7, b[1] + ux * s * 0.7], p3 = [b[0] + uy * s * 0.7, b[1] - ux * s * 0.7];
-    return L.polygon([p1, p2, p3].map((p) => ll(L_.toLonLat(p))), { color: colour, fillColor: colour, fillOpacity: 1, weight: 1 });
+    const ux = vx / len, uy = vy / len, s = 10;
+    const p1 = [b[0] + ux * s, b[1] + uy * s], p2 = [b[0] - uy * s * 0.75, b[1] + ux * s * 0.75], p3 = [b[0] + uy * s * 0.75, b[1] - ux * s * 0.75];
+    const ring = [p1, p2, p3, p1].map(L_.toLonLat);
+    return { type: 'Feature', properties: { c: colour }, geometry: { type: 'Polygon', coordinates: [ring] } };
   }
-  function meIcon(heading) {
-    const rot = heading == null ? 0 : heading;
-    const arrow = heading == null ? '' : `<path d="M18 0l-7 9h14z" fill="#3B82F6" stroke="#fff" stroke-width="2" transform="rotate(${rot} 18 18)"></path>`;
-    return L.divIcon({ className: 'me', iconSize: [36, 36], html: `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">${arrow}<circle cx="18" cy="18" r="9" fill="#3B82F6" stroke="#fff" stroke-width="3"></circle></svg>` });
-  }
+  // the driver: a blue dot with a direction arrow, lying flat on the tilted map
+  const meEl = document.createElement('div');
+  meEl.innerHTML = '<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1l-8 11h16z" fill="#3B82F6" stroke="#fff" stroke-width="2"></path><circle cx="20" cy="20" r="10" fill="#3B82F6" stroke="#fff" stroke-width="3"></circle></svg>';
+  const meMarker = new maplibregl.Marker({ element: meEl, rotationAlignment: 'map', pitchAlignment: 'map' });
+  let meAdded = false;
 
   // ----- position state
   let pos = null;          // {lonlat, accuracy, heading, t}
@@ -141,6 +143,7 @@
   }
   const sameVerdict = (lane) => L_.verdict(lane, now(), rest).colour;
 
+  let lastCam = null;
   // ----- render
   function render() {
     const n = now();
@@ -157,17 +160,19 @@
     if (lane) { $('road').hidden = false; $('roadname').textContent = lane.name; $('roaddir').textContent = travel != null ? dirName(travel) : ''; }
     else $('road').hidden = true;
 
-    // map layers
-    const colour = cssVar(`--${v.colour}-line`);
-    if (curLayer) map.removeLayer(curLayer);
-    curLayer = lane ? L.polyline(lane.c.map(ll), { color: colour, weight: 9, opacity: 1 }).addTo(map) : null;
-    if (!meMarker) meMarker = L.marker(ll(pos.lonlat), { icon: meIcon(heading), interactive: false, zIndexOffset: 1000 }).addTo(map);
-    else { meMarker.setLatLng(ll(pos.lonlat)); meMarker.setIcon(meIcon(heading)); }
-    map.setView(ll(pos.lonlat), map.getZoom(), { animate: true });
-    rotateTo(travel != null ? travel : heading);
+    // map: only the current lane and the next-junction arrows are drawn
+    setLaneColour(cssVar(`--${v.colour}-line`));
+    setOverlay('lane', lane ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: lane.c } } : EMPTY);
+    meMarker.setLngLat(pos.lonlat).setRotation(heading == null ? 0 : heading);
+    if (!meAdded) { meMarker.addTo(map); meAdded = true; }
+    const camBearing = travel != null ? travel : heading;
+    if (lastCam !== pos.t) {
+      lastCam = pos.t;
+      map.easeTo({ center: pos.lonlat, bearing: camBearing == null ? map.getBearing() : camBearing, duration: 900, easing: (t) => t });
+    }
 
     // next junction
-    arrowLayer.clearLayers();
+    const arrowFeats = [], headFeats = [];
     const j = lane ? L_.nextJunction(lanes, current) : null;
     if (j && j.options.length) {
       $('ahead').hidden = false;
@@ -183,10 +188,12 @@
         row.querySelector('.s span:last-child').textContent = word;
         $('aheadrows').appendChild(row);
         const c = cssVar(`--${ov.colour}-line`);
-        arrowLayer.addLayer(L.polyline([ll(o.at), ll(o.tip)], { color: c, weight: 7, lineCap: 'round' }));
-        arrowLayer.addLayer(arrowHead(o.at, o.tip, c));
+        arrowFeats.push({ type: 'Feature', properties: { c }, geometry: { type: 'LineString', coordinates: [o.at, o.tip] } });
+        headFeats.push(arrowHead(o.at, o.tip, c));
       }
     } else $('ahead').hidden = true;
+    setOverlay('arrows', { type: 'FeatureCollection', features: arrowFeats });
+    setOverlay('heads', { type: 'FeatureCollection', features: headFeats });
   }
 
   function text(v, lane, n) {
@@ -276,7 +283,6 @@
   }
 
   applyTheme();
-  setTiles(document.body.classList.contains('day') ? 'day' : 'night');
   setInterval(() => { applyTheme(); render(); }, 1000);
   if (qs.get('autostart')) $('go').click();
 })();
