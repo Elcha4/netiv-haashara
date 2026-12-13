@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="נתיב העשׁרה">
+<title>נתיב העשׁרה</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="night">
+<div id="app">
+  <header>
+    <button id="name" type="button" aria-label="נתיב העשׁרה. הקש להחלפת מצב יום/לילה">נתיב העשׁרה</button>
+    <div id="clock"></div>
+  </header>
+
+  <section id="status" class="gray" aria-live="polite">
+    <div class="row">
+      <svg id="icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+      <div id="title">מחפש מיקום…</div>
+    </div>
+    <div id="reason"></div>
+    <div id="pill" hidden></div>
+  </section>
+
+  <section id="mapbox">
+    <div id="map" aria-label="מפה"></div>
+    <div id="road" hidden><span id="roadname"></span><span id="roaddir"></span></div>
+  </section>
+
+  <section id="ahead" hidden aria-label="בצומת הבא">
+    <div id="aheadtitle"></div>
+    <div id="aheadrows"></div>
+  </section>
+
+  <div id="start">
+    <div class="card">
+      <div class="big">נתיב העשׁרה</div>
+      <p>האם מותר לך לנסוע עכשיו בנת״צ בתל אביב-יפו. המידע מבוסס על נתוני העירייה ועשוי להיות שגוי — השלטים בכביש גוברים.</p>
+      <button id="go" type="button">התחל נסיעה</button>
+      <p class="small" id="simnote" hidden>מצב הדגמה: מיקום מדומה</p>
+    </div>
+  </div>
+</div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="data.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
