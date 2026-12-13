@@ -89,7 +89,19 @@
     map.addLayer({ id: 'arrows', type: 'line', source: 'arrows', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 11] } });
     map.addLayer({ id: 'heads', type: 'fill', source: 'heads', paint: { 'fill-color': ['get', 'c'] } });
   }
-  map.on('style.load', addOverlays);
+  // Hebrew street names where the map has them, and keep the credits line collapsed
+  function hebrewLabels() {
+    for (const l of map.getStyle().layers) {
+      if (l.type === 'symbol' && map.getLayoutProperty(l.id, 'text-field') != null) {
+        map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:he'], ['get', 'name'], ['get', 'name_en']]);
+      }
+    }
+  }
+  function collapseCredits() {
+    const el = document.querySelector('.maplibregl-ctrl-attrib');
+    if (el) el.classList.remove('maplibregl-compact-show');
+  }
+  map.on('style.load', () => { addOverlays(); try { hebrewLabels(); } catch (e) { /* style without labels */ } setTimeout(collapseCredits, 0); });
   function setTiles(mode) {
     if (mode === mapMode) return;
     mapMode = mode;
