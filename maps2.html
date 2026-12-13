@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>נתיב העשׁרה · עוד מפות</title>
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+<style>
+body{margin:0;background:#0B0F14;color:#F2F5F8;font-family:Heebo,system-ui,sans-serif}
+h1{font-size:22px;margin:16px}
+p{margin:0 16px 12px;color:#9AA6B4}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:0 16px 24px}
+.card{background:#151B23;border:1px solid #263140;border-radius:16px;overflow:hidden}
+.card .m{height:320px}
+.card .t{padding:10px 12px;display:flex;gap:10px;align-items:baseline}
+.card .n{font-size:28px;font-weight:800;color:#4ADE80}
+.card .l{font-size:17px;font-weight:700}
+.card .d{font-size:13px;color:#9AA6B4}
+.maplibregl-ctrl-attrib{font-size:9px}
+</style>
+</head>
+<body>
+<h1>עוד מפות: סגנון ניווט מודרני</h1>
+<p>מפות וקטוריות חדות (כמו באפליקציות ניווט), חינמיות ובלי מפתח. חלקן מוטות בזווית ניווט. תגיד לי את האות.</p>
+<div class="grid" id="grid"></div>
+<script src="vendor/maplibre/maplibre-gl.js"></script>
+<script>
+const OFM = 'https://tiles.openfreemap.org/styles/';
+const VT = 'https://tiles.versatiles.org/assets/styles/';
+const OPTIONS = [
+  { k: 'א', name: 'Liberty', desc: 'OpenFreeMap. צבעונית ונקייה, בהירה', style: OFM + 'liberty' },
+  { k: 'ב', name: 'Positron', desc: 'OpenFreeMap. בהירה ושקטה מאוד', style: OFM + 'positron' },
+  { k: 'ג', name: 'Dark', desc: 'OpenFreeMap. כהה ושקטה', style: OFM + 'dark' },
+  { k: 'ד', name: 'Fiord', desc: 'OpenFreeMap. כחול-כהה, לילה', style: OFM + 'fiord' },
+  { k: 'ה', name: 'Bright', desc: 'OpenFreeMap. בהירה, הרבה פרטים', style: OFM + 'bright' },
+  { k: 'ו', name: 'Colorful', desc: 'VersaTiles. צבעונית', style: VT + 'colorful/style.json' },
+  { k: 'ז', name: 'Graybeard', desc: 'VersaTiles. אפורה ומינימלית', style: VT + 'graybeard/style.json' },
+  { k: 'ח', name: 'Eclipse', desc: 'VersaTiles. כהה', style: VT + 'eclipse/style.json' },
+  { k: 'ט', name: 'Dark, ניווט מוטה', desc: 'כמו ג, בזווית של אפליקציית ניווט', style: OFM + 'dark', pitch: 55 },
+  { k: 'י', name: 'Positron, ניווט מוטה', desc: 'כמו ב, בזווית של אפליקציית ניווט', style: OFM + 'positron', pitch: 55 },
+];
+const lane = { type: 'Feature', geometry: { type: 'LineString', coordinates: [[34.7817, 32.0790], [34.7816, 32.0805], [34.7815, 32.0822], [34.7814, 32.0840]] } };
+OPTIONS.forEach((o, i) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `<div class="m" id="m${i}"></div><div class="t"><span class="n"></span><span class="l"></span><span class="d"></span></div>`;
+  card.querySelector('.n').textContent = o.k;
+  card.querySelector('.l').textContent = o.name;
+  card.querySelector('.d').textContent = o.desc;
+  document.getElementById('grid').appendChild(card);
+  const m = new maplibregl.Map({ container: `m${i}`, style: o.style, center: [34.7816, 32.0812], zoom: 16.3, pitch: o.pitch || 0, bearing: 0, interactive: true, attributionControl: { compact: true } });
+  m.on('load', () => {
+    m.addSource('lane', { type: 'geojson', data: lane });
+    m.addLayer({ id: 'lane', type: 'line', source: 'lane', paint: { 'line-color': '#22C55E', 'line-width': 8 }, layout: { 'line-cap': 'round' } });
+    m.addSource('me', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Point', coordinates: [34.7816, 32.0805] } } });
+    m.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': '#3B82F6', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+  });
+});
+</script>
+</body>
+</html>
