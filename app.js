@@ -72,10 +72,11 @@
   let tiles = null;
   function setTiles(mode) {
     if (tiles) map.removeLayer(tiles);
-    // OpenStreetMap tiles; night mode darkens them with a CSS filter (see style.css)
-    tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© OpenStreetMap · נתונים: עיריית ת״א-יפו',
+    // Esri gray canvas: plain roads, no shops or labels. Light by day, dark by night.
+    const style = mode === 'day' ? 'World_Light_Gray_Base' : 'World_Dark_Gray_Base';
+    tiles = L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${style}/MapServer/tile/{z}/{y}/{x}`, {
+      maxZoom: 19, maxNativeZoom: 16,
+      attribution: 'Esri, HERE, OpenStreetMap · נתונים: עיריית ת״א-יפו',
     }).addTo(map);
     redrawLanes();
   }
@@ -84,7 +85,7 @@
   let baseLayer = null, curLayer = null, arrowLayer = L.layerGroup().addTo(map), meMarker = null;
   function redrawLanes() {
     if (baseLayer) map.removeLayer(baseLayer);
-    baseLayer = L.layerGroup(lanes.map((l) => L.polyline(l.c.map(ll), { color: cssVar('--gray-line'), weight: 3, opacity: 0.55 }))).addTo(map);
+    // only the current lane and the next-junction arrows are drawn: nothing else
     render();
   }
   function arrowHead(at, tip, colour) {
