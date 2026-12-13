@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>נתיב העשׁרה · בחירת מפה</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+body{margin:0;background:#0B0F14;color:#F2F5F8;font-family:Heebo,system-ui,sans-serif}
+h1{font-size:22px;margin:16px}
+p{margin:0 16px 12px;color:#9AA6B4}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:0 16px 24px}
+.card{background:#151B23;border:1px solid #263140;border-radius:16px;overflow:hidden}
+.card .m{height:300px}
+.card .t{padding:10px 12px;display:flex;gap:10px;align-items:baseline}
+.card .n{font-size:28px;font-weight:800;color:#4ADE80}
+.card .l{font-size:17px;font-weight:700}
+.card .d{font-size:13px;color:#9AA6B4}
+.leaflet-control-attribution{font-size:9px!important}
+.inv .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.4)}
+</style>
+</head>
+<body>
+<h1>איזו מפה הכי נוחה לך?</h1>
+<p>כל המפות חינמיות ובלי מפתח. אותו מקום (אבן גבירול צפונה), עם הנת״צ בירוק. תגיד לי את המספר.</p>
+<div class="grid" id="grid"></div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script>
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const OPTIONS = [
+  { name: 'אפור כהה (הנוכחי)', desc: 'Esri Dark Gray. מינימלי, כמעט בלי שמות', layers: [ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'], max: 16 },
+  { name: 'אפור כהה + שמות רחובות', desc: 'Esri Dark Gray עם שכבת שמות', layers: [ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', ESRI + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'], max: 16 },
+  { name: 'אפור בהיר + שמות רחובות', desc: 'Esri Light Gray, לשעות היום', layers: [ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'], max: 16 },
+  { name: 'מפת רחובות', desc: 'Esri World Street Map. צבעונית וקלאסית', layers: [ESRI + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}'], max: 19 },
+  { name: 'OpenStreetMap כהה', desc: 'OSM רגילה, מוחשכת. הרבה פרטים', layers: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], max: 19, inv: true },
+  { name: 'OpenStreetMap הומניטרית', desc: 'OSM-HOT. צבעים רכים, פחות חנויות', layers: ['https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'], max: 19 },
+  { name: 'לוויין', desc: 'Esri World Imagery, תמונת אוויר', layers: [ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], max: 19 },
+  { name: 'בלי מפה', desc: 'רק הנתיב שלך והחיצים, על רקע חלק', layers: [], max: 19 },
+];
+const lane = [[32.0790, 34.7817], [32.0805, 34.7816], [32.0822, 34.7815], [32.0840, 34.7814]];
+OPTIONS.forEach((o, i) => {
+  const card = document.createElement('div');
+  card.className = 'card' + (o.inv ? ' inv' : '');
+  card.innerHTML = `<div class="m" id="m${i}"></div><div class="t"><span class="n">${i + 1}</span><span class="l"></span><span class="d"></span></div>`;
+  card.querySelector('.l').textContent = o.name;
+  card.querySelector('.d').textContent = o.desc;
+  document.getElementById('grid').appendChild(card);
+  const m = L.map(`m${i}`, { zoomControl: false }).setView([32.0805, 34.7816], 17);
+  o.layers.forEach((u) => L.tileLayer(u, { maxZoom: 19, maxNativeZoom: o.max, subdomains: 'abc', attribution: u.includes('arcgis') ? 'Esri' : '© OpenStreetMap' }).addTo(m));
+  if (!o.layers.length) document.getElementById(`m${i}`).style.background = '#0E141B';
+  L.polyline(lane, { color: '#22C55E', weight: 9 }).addTo(m);
+  L.circleMarker([32.0805, 34.7816], { radius: 9, color: '#fff', weight: 3, fillColor: '#3B82F6', fillOpacity: 1 }).addTo(m);
+});
+</script>
+</body>
+</html>
