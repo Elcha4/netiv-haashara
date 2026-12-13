@@ -72,10 +72,10 @@
   let tiles = null;
   function setTiles(mode) {
     if (tiles) map.removeLayer(tiles);
-    const style = mode === 'day' ? 'light_all' : 'dark_all';
-    tiles = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {
-      maxZoom: 19, subdomains: 'abcd',
-      attribution: '© OpenStreetMap · © CARTO · נתונים: עיריית ת״א-יפו',
+    // OpenStreetMap tiles; night mode darkens them with a CSS filter (see style.css)
+    tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap · נתונים: עיריית ת״א-יפו',
     }).addTo(map);
     redrawLanes();
   }
@@ -210,9 +210,23 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && started) keepAwake(); });
 
-  let started = false;
   const simKey = qs.get('sim');
   if (simKey) $('simnote').hidden = false;
+  // demo drive picker on the start screen
+  const names = [...new Set(lanes.filter((l) => l.sched).map((l) => l.name))].sort((x, y) => x.localeCompare(y, 'he'));
+  const sel = $('demostreet');
+  for (const n of names) { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }
+  if (names.includes('אבן גבירול')) sel.value = 'אבן גבירול';
+  const n0 = now();
+  $('demotime').value = `${n0.getFullYear()}-${String(n0.getMonth() + 1).padStart(2, '0')}-${String(n0.getDate()).padStart(2, '0')}T${hhmm(n0)}`;
+  $('demogo').addEventListener('click', () => {
+    const u = new URLSearchParams({ sim: sel.value, time: $('demotime').value, autostart: '1' });
+    location.search = u.toString();
+  });
+  if (simKey) $('stopdemo').hidden = false;
+  $('stopdemo').addEventListener('click', () => { location.search = ''; });
+
+  let started = false;
   $('go').addEventListener('click', () => {
     started = true;
     $('start').hidden = true;

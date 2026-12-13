@@ -54,3 +54,12 @@ header{display:flex;justify-content:space-between;align-items:center;min-height:
 #go{all:unset;background:var(--green);color:#fff;font-size:22px;font-weight:800;border-radius:18px;padding:16px;cursor:pointer;text-align:center}
 .me{width:36px;height:36px}
 #status.orange #title{font-size:34px}
+
+body.night .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.4)}
+body.day .leaflet-tile-pane{filter:saturate(.5)}
+#demo{border:1px solid var(--line);border-radius:16px;padding:10px 14px;text-align:right;display:flex;flex-direction:column;gap:8px}
+#demo summary{cursor:pointer;font-weight:700;color:var(--soft);min-height:32px;display:flex;align-items:center}
+#demo label{font-size:14px;color:var(--muted)}
+#demo select,#demo input{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+#demogo{all:unset;background:var(--gray);color:#fff;font-weight:700;border-radius:12px;padding:12px;text-align:center;cursor:pointer}
+#stopdemo{all:unset;font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer}
