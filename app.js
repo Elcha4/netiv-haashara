@@ -73,9 +73,11 @@
   const cssVar = (n) => getComputedStyle(document.body).getPropertyValue(n).trim();
   const EMPTY = { type: 'FeatureCollection', features: [] };
   let mapMode = document.body.classList.contains('day') ? 'day' : 'night';
+  // right-to-left shaping for Hebrew street names (otherwise שילה shows as הליש)
+  try { maplibregl.setRTLTextPlugin(new URL('vendor/maplibre/mapbox-gl-rtl-text.js', location.href).href, false).catch(() => {}); } catch (e) { /* already set */ }
   const map = new maplibregl.Map({
     container: 'map', style: STYLES[mapMode], center: [34.78, 32.08], zoom: 16.6, pitch: 55, bearing: 0,
-    interactive: false, attributionControl: { compact: true, customAttribution: 'נתונים: עיריית ת״א-יפו' },
+    interactive: false, attributionControl: false, // map credits are on the start screen
   });
   map.on('load', () => map.resize());
   window.addEventListener('resize', () => map.resize());
@@ -89,7 +91,7 @@
     map.addLayer({ id: 'arrows', type: 'line', source: 'arrows', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 11] } });
     map.addLayer({ id: 'heads', type: 'fill', source: 'heads', paint: { 'fill-color': ['get', 'c'] } });
   }
-  // Hebrew street names where the map has them, and keep the credits line collapsed
+  // Hebrew street names where the map has them
   function hebrewLabels() {
     for (const l of map.getStyle().layers) {
       if (l.type === 'symbol' && map.getLayoutProperty(l.id, 'text-field') != null) {
@@ -97,11 +99,7 @@
       }
     }
   }
-  function collapseCredits() {
-    const el = document.querySelector('.maplibregl-ctrl-attrib');
-    if (el) el.classList.remove('maplibregl-compact-show');
-  }
-  map.on('style.load', () => { addOverlays(); try { hebrewLabels(); } catch (e) { /* style without labels */ } setTimeout(collapseCredits, 0); });
+  map.on('style.load', () => { addOverlays(); try { hebrewLabels(); } catch (e) { /* style without labels */ } });
   function setTiles(mode) {
     if (mode === mapMode) return;
     mapMode = mode;
