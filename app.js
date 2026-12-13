@@ -68,7 +68,22 @@
   }
 
   // ----- map
-  const map = L.map('map', { zoomControl: false, attributionControl: true, dragging: true }).setView([32.08, 34.78], 17);
+  // Heading-up map: the map element is a square as big as the box's diagonal, centred on the
+  // driver and rotated by -heading with CSS, so the driving direction always points up.
+  const map = L.map('map', { zoomControl: false, attributionControl: false, dragging: false, touchZoom: 'center', scrollWheelZoom: 'center', doubleClickZoom: 'center', keyboard: false }).setView([32.08, 34.78], 17);
+  function sizeMap() {
+    const box = $('mapbox'), d = Math.ceil(Math.hypot(box.clientWidth, box.clientHeight));
+    const el = $('map'); el.style.width = el.style.height = `${d}px`;
+    map.invalidateSize({ pan: false });
+  }
+  window.addEventListener('resize', sizeMap);
+  sizeMap();
+  let shownRot = 0; // accumulated, so 359 -> 1 turns 2 degrees, not 358
+  function rotateTo(bearing) {
+    if (bearing == null) return;
+    shownRot += L_.angDiff(-bearing, shownRot);
+    $('map').style.transform = `translate(-50%, -50%) rotate(${shownRot}deg)`;
+  }
   let tiles = null;
   function setTiles(mode) {
     if (tiles) map.removeLayer(tiles);
@@ -148,7 +163,8 @@
     curLayer = lane ? L.polyline(lane.c.map(ll), { color: colour, weight: 9, opacity: 1 }).addTo(map) : null;
     if (!meMarker) meMarker = L.marker(ll(pos.lonlat), { icon: meIcon(heading), interactive: false, zIndexOffset: 1000 }).addTo(map);
     else { meMarker.setLatLng(ll(pos.lonlat)); meMarker.setIcon(meIcon(heading)); }
-    if (!userPanned) map.panTo(ll(pos.lonlat), { animate: true });
+    map.setView(ll(pos.lonlat), map.getZoom(), { animate: true });
+    rotateTo(travel != null ? travel : heading);
 
     // next junction
     arrowLayer.clearLayers();
@@ -201,8 +217,6 @@
     lastColour = colour;
   }
 
-  let userPanned = false, panTimer = null;
-  map.on('dragstart', () => { userPanned = true; clearTimeout(panTimer); panTimer = setTimeout(() => { userPanned = false; }, 8000); });
 
   // ----- start
   let wakeLock = null;
